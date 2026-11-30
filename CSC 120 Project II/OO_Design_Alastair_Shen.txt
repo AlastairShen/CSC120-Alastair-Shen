@@ -1,0 +1,161 @@
+Title:   Object Oriented Design
+Name:    Alastair W. Shen
+Date:    11/30/2026
+Project: Fleet Management System - Coconut Grove Sailing Club
+
+
+CLASSES AND OBJECTS
+
+    Classes
+        Boat             one boat; enforces the Commodore's policy
+        Boat.BoatType    enum nested in Boat, with values SAILING and POWER
+        FleetManagement  main class: keyboard, menu, the fleet's ArrayList,
+                         and all the file handling
+
+    Objects while the program runs
+        One ArrayList<Boat> holding the fleet, created in main by loading
+            the .csv file or FleetData.db
+        One Boat object for each boat in the fleet
+        BoatType.SAILING and BoatType.POWER 
+
+    Where the fleet lives
+        The ArrayList is a local variable in main and is passed to each
+        method that needs it, so there are no global variables.
+
+    Serialization
+        Boat implements Serializable, so the whole ArrayList of boats can
+        be written to FleetData.db in one shot (one writeObject call) and
+        read back in one shot (one readObject call). ArrayList and enums
+        are serializable already.
+
+
+DATA OF OBJECTS AND CLASSES
+
+    Boat - object data (every boat has its own)
+        type           BoatType  private  final
+        name           String    private  final   accessor getName()
+        year           int       private  final
+        makeModel      String    private  final
+        length         int       private  final
+        purchasePrice  double    private  final   accessor getPurchasePrice()
+        expenses       double    private          accessor getExpenses()
+                                                  mutated by authorizeExpense()
+        Only expenses ever changes, so every other field is final.
+
+    Boat - class data (static final constants, shared by all boats)
+        REPORT_FORMAT     String  the format of one report line:
+            "%-7s %-20s %4d %-11s%3d' : Paid $%9.2f : Spent $%9.2f"
+        CENTS_PER_DOLLAR  int     100
+
+    FleetManagement - class data (all static final; no object data)
+        keyboard        Scanner  the only Scanner on the keyboard
+                                 (the restriction in the problem)
+        DB_FILE_NAME    String   "FleetData.db"
+        CSV_SEPARATOR   String   ","
+        TYPE_FIELD = 0, NAME_FIELD = 1, YEAR_FIELD = 2, MAKE_MODEL_FIELD = 3,
+        LENGTH_FIELD = 4, PRICE_FIELD = 5
+                        int      position of each value in a .csv line
+        PRINT = 'P', ADD = 'A', REMOVE = 'R', EXPENSE = 'E', EXIT = 'X'
+                        char     menu options
+        NOT_FOUND       int      -1, returned by findBoat for no match
+        PROMPT_FORMAT   String   "%-44s: " (lines up every prompt's colon)
+        REPORT_INDENT   String   4 spaces before each report line
+        TOTAL_FORMAT    String   "%-49s : Paid $%9.2f : Spent $%9.2f"
+
+    Data type choices
+        year           int       a whole number such as 1973
+        length         int       whole feet, up to 100
+        purchasePrice  double    dollars and cents, under $1,000,000 (hint)
+        expenses       double    dollars and cents (hint)
+        type           BoatType  only SAILING or POWER (hint: enum)
+        fleet          ArrayList<Boat>  any number of boats (hint)
+
+    Public data
+        None. Everything is reached through methods.
+
+
+METHODS
+
+    Methods for Boat.BoatType:
+        None. Its values are SAILING and POWER.
+
+    Methods for Boat:
+        Default constructor Boat()
+        Constructor with 6 parameters
+            Boat(type, name, year, makeModel, length, purchasePrice)
+            A new boat starts with $0.00 expenses
+        Accessor getName()
+        Accessor getPurchasePrice()
+        Accessor getExpenses()
+        Mutator authorizeExpense(amount): boolean
+            The Commodore's policy. If expenses + amount is no more than
+            the purchase price, add amount to expenses and return true.
+            Otherwise change nothing and return false.
+            Amounts are compared in whole cents, so spending exactly the
+            amount left is allowed (adding doubles can be off by a tiny
+            fraction of a cent, e.g. 5456.78 + 43.22 is just over 5500)
+        toString() - this boat's line of the fleet report
+
+    Methods for FleetManagement (main class):
+        main(args)
+            Display the welcome message
+            If there is a command line argument, load the fleet from that
+                .csv file; otherwise load it from FleetData.db
+            Run the menu
+            Save the fleet to FleetData.db
+            Display the exit message
+
+        File handling (all in the main class, per the hint)
+        loadFleetFromCSV(fileName): ArrayList<Boat>
+            Read the text file one line at a time; turn each line into a
+            Boat with parseBoat, and add it to a new ArrayList
+        loadFleetFromDB(): ArrayList<Boat>
+            Read the whole ArrayList from FleetData.db in one shot
+        saveFleetToDB(fleet)
+            Write the whole ArrayList to FleetData.db in one shot
+        Every file is opened in a try-with-resources statement, so it is
+            always closed, even if an error happens.
+        If a file cannot be opened or read, print a message saying so;
+            a failed load starts the program with an empty fleet.
+
+        Turning text into a Boat
+        parseBoat(csvLine): Boat
+            Split the line at the commas into type, name, year,
+            make/model, length, and purchase price; convert each to its
+            data type, and create the Boat. Used by both the .csv file
+            and the Add option, so both accept the same format.
+
+        Menu (these read the keyboard, so they are in the main class)
+        runMenu(fleet)
+            Repeat: print a blank line, input a menu option, carry it out
+                P: printFleet, A: addBoat, R: removeBoat,
+                E: requestExpense, X: nothing (the loop ends)
+            Until the option is X
+        inputMenuOption(): char
+            Prompt and read the first letter, in upper case. While it is
+            not P, A, R, E or X, print "Invalid menu option, try again"
+            and read again.
+        printFleet(fleet)
+            Print a blank line and "Fleet report:", then each boat (its
+            toString), adding up the paid and spent totals along the way,
+            then the totals line
+        addBoat(fleet)
+            Read a .csv line, parseBoat it, and add the boat to the fleet
+        removeBoat(fleet)
+            Read a name and findBoat it.
+            Found: remove the boat. Not found: print
+                "Cannot find boat <name>"
+        requestExpense(fleet)
+            Read a name and findBoat it.
+            Not found: print "Cannot find boat <name>"
+            Found: read the amount and ask the boat to authorize it
+                Allowed: "Expense authorized, $<total spent> spent."
+                    (the boat's new total, not just this amount)
+                Refused: "Expense not permitted, only $<amount left>
+                    left to spend."  (amount left = price - expenses)
+        findBoat(fleet, name): int
+            The position of the boat with that name, ignoring case, or
+            NOT_FOUND (-1) if there is none. Shared by remove and expense.
+
+
+

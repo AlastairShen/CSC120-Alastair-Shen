@@ -1,0 +1,161 @@
+Title:   Object Oriented Analysis
+Name:    Alastair W. Shen
+Date:    11/30/2026
+Project: Fleet Management System - Coconut Grove Sailing Club
+
+
+DOMAIN
+
+    Entities (the things in the problem --> become the classes)
+        Boat        One boat the club owns
+        Boat type   Every boat is either SAILING or POWER
+        Fleet       All the boats the club owns, any number of them
+                    (kept in an ArrayList, not a class of its own)
+        Fleet files The .csv file the fleet starts from, and FleetData.db,
+                    the file the fleet is saved to and loaded from
+
+    Actor (who does things)
+        The Commodore runs the program: views the fleet, adds and removes
+        boats, and asks permission to spend money on a boat
+
+
+RULES AND ASSUMPTIONS
+
+    The Commodore's policy
+        The club may not spend more on a boat than it cost to buy.
+        A boat's total expenses may reach its purchase price, but not
+        go over it.
+
+    Limits on the data
+        Any number of boats (ArrayList)
+        Length up to 100 feet
+        Purchase price under $1,000,000
+        A boat starts with $0.00 spent (.csv file has no expenses)
+
+    Input
+        Menu options are accepted in upper or lower case
+        Boat names are matched without regard for case
+        The .csv data and all numeric input are correctly formatted
+        Only the main class may have a Scanner
+
+
+FUNCTION POINTS
+
+    Load and save the fleet
+        First run: read the fleet from the .csv file named on the
+            command line
+        Later runs : read the fleet from FleetData.db
+        On exit: save the fleet to FleetData.db in serialized form
+
+    Menu
+        Offer (P)rint, (A)dd, (R)emove, (E)xpense, e(X)it until the
+            user exits
+        Ask again if the option is not one of these
+
+    Print
+        List every boat: type, name, year, make/model, length,
+            purchase price, and expenses
+        Finish with the total paid and total spent for the fleet
+
+    Add
+        Read a new boat typed as one line in .csv format, and add it
+
+    Remove
+        Read a boat name and remove that boat
+        Report it if no boat has that name
+
+    Expense
+        Read a boat name, then the amount to spend
+        Allow it only if the boat's total expenses stay within its
+            purchase price, then report the boat's new total spent
+        Otherwise refuse it, and report how much is left to spend
+        Report it if no boat has that name
+
+
+SCENARIOS
+
+    Initializing run (command line argument: FleetData.csv)
+        Load 4 boats from FleetData.csv and print them
+        Add Finesse, print: 5 boats, total paid $48090.13
+        Remove "Lost Soul": not found
+        Remove "BIG BROTHER": found despite the case, 4 boats left
+        Spend on "Raptor": not found
+        Spend $3456.78 on Moon Glow: allowed, $3456.78 spent
+        Spend $2000 on "moon glow": allowed, $5456.78 spent in total
+        Spend $250 on "moon Glow": refused, only $43.22 left
+        Exit: the fleet is saved to FleetData.db
+
+    Subsequent run (no command line argument)
+        Load the fleet from FleetData.db and print it: Moon Glow still
+            shows $5456.78 spent, so the saved data was kept
+        Spend $4525.99 on Osita: allowed
+        Print, then exit: the fleet is saved again
+
+    Error cases
+        Invalid menu option, e.g. "W"
+            -> Invalid menu option, try again
+        Boat name not in the fleet (remove or expense)
+            -> Cannot find boat <name>
+        Expense over the policy limit
+            -> Expense not permitted, only $<amount left> left to spend.
+
+
+CLASSES
+
+    Boat             One boat's data, and the Commodore's policy for it
+    Boat.BoatType    The two kinds of boat (an enum nested in Boat, per the
+                     hint and the marking scheme's "Boat class enum")
+    FleetManagement  The main class: the keyboard, the menu, the fleet's
+                     ArrayList<Boat>, and all the file handling (per the hint)
+
+    Relationships
+        FleetManagement keeps the fleet as an ArrayList of any number of Boats
+        Each Boat has one BoatType
+
+    +--------------------------------------------------------------------+
+    |                                Boat                                |
+    +--------------------------------------------------------------------+
+    | - type: BoatType                                                   |
+    | - name: String                                                     |
+    | - year: int                                                        |
+    | - makeModel: String                                                |
+    | - length: int                                                      |
+    | - purchasePrice: double                                            |
+    | - expenses: double                                                 |
+    +--------------------------------------------------------------------+
+    | + Boat()                                                           |
+    | + Boat(type: BoatType, name: String, year: int,                    |
+    |        makeModel: String, length: int, purchasePrice: double)      |
+    | + getName(): String                                                |
+    | + getPurchasePrice(): double                                       |
+    | + getExpenses(): double                                            |
+    | + authorizeExpense(amount: double): boolean                        |
+    | + toString(): String                                               |
+    +--------------------------------------------------------------------+
+
+    +--------------------------------------------------------------------+
+    |                          <<enumeration>>                           |
+    |                Boat.BoatType  (nested inside Boat)                 |
+    +--------------------------------------------------------------------+
+    | SAILING                                                            |
+    | POWER                                                              |
+    +--------------------------------------------------------------------+
+
+    +--------------------------------------------------------------------+
+    |                   FleetManagement  (main class)                    |
+    +--------------------------------------------------------------------+
+    | - keyboard: Scanner                                    (static)    |
+    +--------------------------------------------------------------------+
+    | + main(args: String[]): void                           (static)    |
+    | - loadFleetFromCSV(fileName: String): ArrayList<Boat>  (static)    |
+    | - loadFleetFromDB(): ArrayList<Boat>                   (static)    |
+    | - saveFleetToDB(fleet: ArrayList<Boat>): void          (static)    |
+    | - parseBoat(csvLine: String): Boat                     (static)    |
+    | - runMenu(fleet: ArrayList<Boat>): void                (static)    |
+    | - inputMenuOption(): char                              (static)    |
+    | - printFleet(fleet: ArrayList<Boat>): void             (static)    |
+    | - addBoat(fleet: ArrayList<Boat>): void                (static)    |
+    | - removeBoat(fleet: ArrayList<Boat>): void             (static)    |
+    | - requestExpense(fleet: ArrayList<Boat>): void         (static)    |
+    | - findBoat(fleet: ArrayList<Boat>, name: String): int  (static)    |
+    +--------------------------------------------------------------------+
